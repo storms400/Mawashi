@@ -34,15 +34,12 @@ internal fun CareCenterScreen(modifier: Modifier = Modifier) {
  val context = LocalContext.current
  remember(context) { reconcileHerdLifecycle(context) }
  LaunchedEffect(context) {
-  val herd = reconcileHerdLifecycle(context)
-  val current = readHerdCare(context)
-  val annual = reconcileAnnualVaccinationCalendar(context, herd, current)
-  if (annual != current) runCatching { saveHerdCare(context, annual) }
-  else runCatching { HerdCareNotifications.rescheduleFromStorage(context) }
+  reconcileHerdLifecycle(context)
+  runCatching { HerdCareNotifications.rescheduleFromStorage(context) }
  }
  var page by rememberSaveable { mutableStateOf("home") }
  when (page) {
-  "manual" -> CareAnnualCalendarScreen(modifier) { page = "home" }
+  "manual" -> CareManualAnnualPlanScreen(modifier) { page = "home" }
   "smart" -> CareVaccineScreen(modifier) { page = "home" }
   "health" -> HerdHealthMonitor(modifier) { page = "home" }
   "lambs" -> LambPreventionScreen(modifier) { page = "home" }
