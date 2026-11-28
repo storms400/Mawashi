@@ -8,12 +8,12 @@ android {
     namespace = "dz.mawashi.app"
     compileSdk = 35
     defaultConfig {
-        // v54 package identity: uniquely installable alongside all prior Mawashi APKs.
-        applicationId = "dz.mawashi.app.independent.v54"
+        // v56 package identity: uniquely installable alongside all prior Mawashi APKs.
+        applicationId = "dz.mawashi.app.manual.v56"
         minSdk = 26
         targetSdk = 35
-        versionCode = 54
-        versionName = "1.0.54"
+        versionCode = 56
+        versionName = "1.0.56"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
