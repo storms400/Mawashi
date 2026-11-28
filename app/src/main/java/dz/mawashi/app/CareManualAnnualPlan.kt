@@ -3,6 +3,7 @@ package dz.mawashi.app
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -25,111 +26,113 @@ import java.util.UUID
 @Composable
 internal fun CareManualAnnualPlanScreen(modifier: Modifier, back: () -> Unit) {
     val context = LocalContext.current
-    var animals by remember { mutableStateOf(loadHerd(context).filter { it.lifecycleStatus != "مؤرشف" }) }
-    var selected by remember { mutableStateOf(emptySet<String>()) }
+    val animals = remember { loadHerd(context).filter { it.lifecycleStatus != "مؤرشف" }.sortedBy { it.tag } }
+    var selectedTag by rememberSaveable { mutableStateOf("") }
     var vaccine by rememberSaveable { mutableStateOf("") }
-    var date by rememberSaveable { mutableStateOf(LocalDate.now().plusDays(7).toString()) }
-    var dose by rememberSaveable { mutableStateOf("الجرعة الأولى") }
+    var date by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    var dose by rememberSaveable { mutableStateOf("") }
+    var route by rememberSaveable { mutableStateOf("حسب تعليمات المنتج") }
+    var repeat by rememberSaveable { mutableStateOf("مرة واحدة") }
+    var interval by rememberSaveable { mutableStateOf("") }
+    var nextDate by rememberSaveable { mutableStateOf("") }
+    var product by rememberSaveable { mutableStateOf("") }
     var notes by rememberSaveable { mutableStateOf("") }
-    var filter by rememberSaveable { mutableStateOf("الكل") }
-    val visible = animals.filter { animal ->
-        when (filter) {
-            "الحملان" -> animal.kind.contains("حمل") || animal.kind.contains("رخلة")
-            "النعاج الجافة" -> animal.kind == "نعجة" && animal.productionState == "نعجة جافة"
-            "النعاج الحوامل" -> animal.kind == "نعجة" && animal.productionState == "نعجة حامل"
-            "النعاج المرضعة" -> animal.kind == "نعجة" && animal.productionState == "نعجة مرضعة"
-            "الكباش" -> animal.kind == "كبش" || animal.kind.contains("فحل")
-            else -> true
-        }
-    }
-    Column(modifier.fillMaxSize().background(Color(0xFFF7F3EA)).padding(14.dp)) {
+    var completed by rememberSaveable { mutableStateOf(false) }
+    var expandedAnimal by remember { mutableStateOf(false) }
+    var expandedVaccine by remember { mutableStateOf(false) }
+    val animal = animals.firstOrNull { it.tag == selectedTag }
+    val options = listOf(
+        "التسمم المعوي","الباستريلا / التسمم الدموي","جدري الأغنام","الحمى القلاعية",
+        "طاعون المجترات الصغيرة","الحمى المالطية","الديدان الداخلية (المعدية والمعوية والرئوية)",
+        "ديدان الكبد (Fasciola)","الطفيليات الخارجية (القراد، الجرب، القمل)"
+    )
+    val cream = Color(0xFFF7F3EA); val ink = Color(0xFF27332A); val green = Color(0xFF526B55); val muted = Color(0xFF778078); val line = Color(0xFFE8E4DA)
+    Column(modifier.fillMaxSize().background(cream).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = back) { Icon(Icons.Outlined.ArrowBack, contentDescription = "رجوع", tint = Color(0xFF526B55)) }
+            IconButton(onClick = back) { Icon(Icons.Outlined.ArrowBack, contentDescription = "رجوع", tint = green) }
             Column(Modifier.weight(1f)) {
-                Text("🧤 النظام السنوي اليدوي", color = Color(0xFF27332A), fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
-                Text("أنشئ خطة التطعيمات والمواعيد التي تختارها بنفسك", color = Color(0xFF778078), fontSize = 11.sp)
+                Text("🧤 النظام السنوي اليدوي", color = ink, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                Text("اختر حيواناً واحداً وأنشئ خطة خاصة به", color = muted, fontSize = 11.sp)
             }
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 22.dp)) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
-                OutlinedTextField(vaccine, { vaccine = it }, modifier = Modifier.fillMaxWidth(), label = { Text("اسم التطعيم أو الإجراء الصحي") }, singleLine = true)
+                Text("1 • اختر الحيوان من القطيع", color = ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                ExposedDropdownMenuBox(expanded = expandedAnimal, onExpandedChange = { expandedAnimal = it }) {
+                    OutlinedTextField(selectedTag, { }, readOnly = true, modifier = Modifier.fillMaxWidth().menuAnchor(), label = { Text("رقم الحيوان") }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expandedAnimal) })
+                    ExposedDropdownMenu(expanded = expandedAnimal, onDismissRequest = { expandedAnimal = false }) {
+                        animals.forEach { a -> DropdownMenuItem(text = { Text("${a.tag} • ${a.kind} • ${a.productionState}") }, onClick = { selectedTag = a.tag; expandedAnimal = false }) }
+                    }
+                }
             }
-            item {
-                MawashiDatePickerField(date, { date = it }, "تاريخ التنفيذ", Modifier.fillMaxWidth())
-            }
-            item {
-                Text("نوع الجرعة", color = Color(0xFF27332A), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("الجرعة الأولى", "جرعة معززة", "جرعة سنوية").forEach { value ->
-                        FilterChip(selected = dose == value, onClick = { dose = value }, label = { Text(value, fontSize = 10.sp) })
+            if (animal != null) item {
+                Surface(color = Color.White, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp,line)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("بطاقة الحيوان • ${animal.tag}", color = ink, fontWeight = FontWeight.ExtraBold)
+                        Text("النوع: ${animal.kind}   •   الحالة: ${animal.productionState}", color = muted, fontSize = 12.sp)
+                        Text("العمر: ${animal.ageMonths} شهر   •   الوزن: ${animal.weightKg?.let { "${it} كغ" } ?: "غير مسجل"}", color = muted, fontSize = 12.sp)
+                        Text("السلالة: ${animal.breed}   •   الحالة الصحية: ${animal.health}", color = muted, fontSize = 12.sp)
+                        if (animal.kind == "نعجة") Text("الحمل: ${animal.pregnancyStage}   •   عدد الأجنة: ${animal.fetusCount}", color = muted, fontSize = 12.sp)
+                        Text("نظام التطعيمات السنوي", color = green, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     }
                 }
             }
             item {
-                OutlinedTextField(notes, { notes = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الجرعة / الفاصل / ملاحظات (اختياري)") }, minLines = 2)
+                Text("2 • سجل التطعيم أو العلاج الوقائي", color = ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                ExposedDropdownMenuBox(expanded = expandedVaccine, onExpandedChange = { expandedVaccine = it }) {
+                    OutlinedTextField(vaccine, { }, readOnly = true, modifier = Modifier.fillMaxWidth().menuAnchor(), label = { Text("نوع التطعيم أو العلاج") }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expandedVaccine) })
+                    ExposedDropdownMenu(expanded = expandedVaccine, onDismissRequest = { expandedVaccine = false }) {
+                        options.forEach { option -> DropdownMenuItem(text = { Text(option) }, onClick = { vaccine = option; expandedVaccine = false }) }
+                    }
+                }
             }
+            item { MawashiDatePickerField(date, { date = it }, "تاريخ التنفيذ أو التخطيط", Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(dose, { dose = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الجرعة والكمية (حسب المنتج)") }) }
             item {
-                Text("اختر الفئة المستهدفة", color = Color(0xFF27332A), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf("الكل", "الحملان", "النعاج الجافة", "النعاج الحوامل", "النعاج المرضعة", "الكباش").take(3).forEach { value ->
-                        FilterChip(selected = filter == value, onClick = { filter = value; selected = emptySet() }, label = { Text(value, fontSize = 10.sp) })
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf("النعاج الحوامل", "النعاج المرضعة", "الكباش").forEach { value ->
-                        FilterChip(selected = filter == value, onClick = { filter = value; selected = emptySet() }, label = { Text(value, fontSize = 10.sp) })
-                    }
-                }
-                Text("يمكنك تحديد حيوانات بعينها أو اختيار الفئة كاملة.", color = Color(0xFF778078), fontSize = 10.sp)
-                TextButton(onClick = { selected = if (selected.size == visible.size) emptySet() else visible.map { it.tag }.toSet() }) {
-                    Text(if (visible.isNotEmpty() && selected.size == visible.size) "إلغاء تحديد الفئة" else "تحديد جميع أفراد الفئة")
-                }
-            }
-            items(visible, key = { it.tag }) { animal ->
-                Surface(color = Color.White, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Color(0xFFE8E4DA))) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = animal.tag in selected, onCheckedChange = { checked -> selected = if (checked) selected + animal.tag else selected - animal.tag })
-                        Column(Modifier.weight(1f)) {
-                            Text("🐑 ${animal.tag} • ${animal.kind}", color = Color(0xFF27332A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            Text(animal.productionState, color = Color(0xFF778078), fontSize = 10.sp)
-                        }
+                Text("طريقة الإعطاء", color = ink, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                    listOf("تحت الجلد","عضلي","فموي","حسب تعليمات المنتج").forEach { v ->
+                        FilterChip(selected = route == v, onClick = { route = v }, label = { Text(v, fontSize = 10.sp) })
                     }
                 }
             }
             item {
-                Button(
-                    onClick = {
-                        val validDate = runCatching { LocalDate.parse(date) }.getOrNull()
-                        val targets = animals.filter { it.tag in selected }
-                        if (vaccine.isBlank()) Toast.makeText(context, "أدخل اسم التطعيم أولاً", Toast.LENGTH_SHORT).show()
-                        else if (validDate == null) Toast.makeText(context, "تحقق من التاريخ", Toast.LENGTH_SHORT).show()
-                        else if (targets.isEmpty()) Toast.makeText(context, "حدد حيواناً واحداً على الأقل", Toast.LENGTH_SHORT).show()
-                        else {
-                            val additions = targets.map { animal ->
-                                HerdCareReminder(
-                                    id = UUID.randomUUID().toString(),
-                                    tag = animal.tag,
-                                    kind = "تطعيمات يدوية",
-                                    title = vaccine.trim() + " • " + dose,
-                                    date = validDate.toString(),
-                                    notes = notes.trim(),
-                                    completed = false
-                                )
-                            }
-                            runCatching {
-                                saveHerdCare(context, readHerdCare(context) + additions)
-                                HerdCareNotifications.rescheduleFromStorage(context)
-                            }.onSuccess {
-                                Toast.makeText(context, "تم حفظ الخطة لـ ${targets.size} حيواناً", Toast.LENGTH_LONG).show()
-                                vaccine = ""; notes = ""; selected = emptySet()
-                            }.onFailure {
-                                Toast.makeText(context, "تعذر حفظ الخطة", Toast.LENGTH_LONG).show()
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF526B55))
-                ) { Text("حفظ الخطة والتذكيرات") }
+                Text("التكرار", color = ink, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf("مرة واحدة","جرعة معززة","دوري","حسب البرنامج البيطري").forEach { v ->
+                        FilterChip(selected = repeat == v, onClick = { repeat = v }, label = { Text(v, fontSize = 10.sp) })
+                    }
+                }
+            }
+            item { OutlinedTextField(interval, { interval = it }, modifier = Modifier.fillMaxWidth(), label = { Text("فاصل التكرار بالأيام (اختياري)") }) }
+            item { OutlinedTextField(nextDate, { nextDate = it }, modifier = Modifier.fillMaxWidth(), label = { Text("موعد الجرعة القادمة YYYY-MM-DD") }) }
+            item { OutlinedTextField(product, { product = it }, modifier = Modifier.fillMaxWidth(), label = { Text("اسم المنتج / الشركة") }) }
+            item { OutlinedTextField(notes, { notes = it }, modifier = Modifier.fillMaxWidth(), label = { Text("ملاحظات") }, minLines = 2) }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(completed, { completed = it })
+                    Text(if (completed) "تم تنفيذ الجرعة" else "الجرعة مخطط لها", color = ink, fontSize = 12.sp)
+                }
+                Text("تنبيه: الجرعة والفاصل والتوقيت تعتمد على المنتج والحالة الصحية وتعليمات الطبيب البيطري؛ لا تستخدم جرعات موحدة.", color = muted, fontSize = 11.sp)
+            }
+            item {
+                Button(onClick = {
+                    val parsed = runCatching { LocalDate.parse(date) }.getOrNull()
+                    val parsedNext = if (nextDate.isBlank()) null else runCatching { LocalDate.parse(nextDate) }.getOrNull()
+                    if (animal == null) Toast.makeText(context,"اختر الحيوان أولاً",Toast.LENGTH_SHORT).show()
+                    else if (vaccine.isBlank()) Toast.makeText(context,"اختر نوع التطعيم أو العلاج",Toast.LENGTH_SHORT).show()
+                    else if (parsed == null || (nextDate.isNotBlank() && parsedNext == null)) Toast.makeText(context,"تحقق من صيغة التاريخ YYYY-MM-DD",Toast.LENGTH_SHORT).show()
+                    else {
+                        val detail = listOf("الجرعة: $dose","طريقة الإعطاء: $route","التكرار: $repeat","الفاصل: $interval","الموعد التالي: $nextDate","المنتج: $product","ملاحظات: $notes").filter { it.substringAfter(": ").isNotBlank() }.joinToString(" • ")
+                        val existing = readHerdCare(context)
+                        val entry = HerdCareReminder(UUID.randomUUID().toString(),animal.tag,"تطعيمات يدوية",vaccine,parsed.toString(),detail,completed)
+                        val all = existing + entry + (if (parsedNext != null && !completed) listOf(HerdCareReminder(UUID.randomUUID().toString(),animal.tag,"تطعيمات يدوية", "$vaccine • موعد الجرعة القادمة",parsedNext.toString(),"تذكير بالجرعة التالية. $detail",false)) else emptyList())
+                        runCatching { saveHerdCare(context,all); HerdCareNotifications.rescheduleFromStorage(context) }.onSuccess {
+                            Toast.makeText(context,"حُفظت الخطة للحيوان ${animal.tag}",Toast.LENGTH_LONG).show()
+                            vaccine=""; dose=""; interval=""; nextDate=""; product=""; notes=""; completed=false
+                        }.onFailure { Toast.makeText(context,"تعذر حفظ الخطة",Toast.LENGTH_LONG).show() }
+                    }
+                }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = green)) { Text("حفظ الخطة لهذا الحيوان") }
             }
         }
     }
