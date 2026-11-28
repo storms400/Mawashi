@@ -66,7 +66,7 @@ jobs:
           import json
           from pathlib import Path
 
-          target = "dz.mawashi.app.independent.v56"
+          target = "dz.mawashi.app.manual.v56"
           previously_used = {
               "dz.mawashi.app",
               "dz.mawashi.app.test",
@@ -78,6 +78,7 @@ jobs:
               "dz.mawashi.app.independent.v51",
               "dz.mawashi.app.independent.v52",
               "dz.mawashi.app.independent.v53",
+              "dz.mawashi.app.independent.v54",
           }
           assert target not in previously_used, "v56 package ID was already used"
           for filename in ("app/google-services.json", "app/src/standalone/google-services.json"):
