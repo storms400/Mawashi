@@ -42,16 +42,15 @@ internal fun CareCenterScreen(modifier: Modifier = Modifier) {
  }
  var page by rememberSaveable { mutableStateOf("home") }
  when (page) {
-  "annual" -> CareAnnualCalendarScreen(modifier) { page = "home" }
-  "vaccines" -> CareVaccineScreen(modifier) { page = "home" }
-  "tasks" -> CareTasksScreen(modifier) { page = "home" }
+  "manual" -> CareAnnualCalendarScreen(modifier) { page = "home" }
+  "smart" -> CareVaccineScreen(modifier) { page = "home" }
   "health" -> HerdHealthMonitor(modifier) { page = "home" }
   "lambs" -> LambPreventionScreen(modifier) { page = "home" }
   "dry_ewes" -> DryEweProgramScreen(modifier) { page = "home" }
   "pregnant_ewes" -> PregnantEweProgramScreen(modifier) { page = "home" }
   "lactating_ewes" -> LactatingEweProgramScreen(modifier) { page = "home" }
   "rams" -> RamProgramScreen(modifier) { page = "home" }
-  else -> CareHomeScreen(modifier, { page = "annual" }, { page = "vaccines" }, { page = "tasks" }, { page = "health" }, { page = "lambs" }, { page = "dry_ewes" }, { page = "pregnant_ewes" }, { page = "lactating_ewes" }, { page = "rams" })
+  else -> CareHomeScreenV2(modifier, { page = "smart" }, { page = "manual" }, { page = "health" }, { page = "lambs" }, { page = "dry_ewes" }, { page = "pregnant_ewes" }, { page = "lactating_ewes" }, { page = "rams" })
  }
 }
 
