@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.util.UUID
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CareManualAnnualPlanScreen(modifier: Modifier, back: () -> Unit) {
     val context = LocalContext.current
