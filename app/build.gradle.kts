@@ -9,7 +9,7 @@ android {
     compileSdk = 35
     defaultConfig {
         // v57 package identity: uniquely installable alongside all prior Mawashi APKs.
-        applicationId = "dz.mawashi.app.manual.v57"
+        applicationId = "dz.mawashi.app.independent.v57"
         minSdk = 26
         targetSdk = 35
         versionCode = 57
