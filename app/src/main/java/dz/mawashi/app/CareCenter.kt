@@ -40,14 +40,13 @@ internal fun CareCenterScreen(modifier: Modifier = Modifier) {
  var page by rememberSaveable { mutableStateOf("home") }
  when (page) {
   "manual" -> CareManualAnnualPlanScreen(modifier) { page = "home" }
-  "smart" -> CareVaccineScreen(modifier) { page = "home" }
   "health" -> HerdHealthMonitor(modifier) { page = "home" }
   "lambs" -> LambPreventionScreen(modifier) { page = "home" }
   "dry_ewes" -> DryEweProgramScreen(modifier) { page = "home" }
   "pregnant_ewes" -> PregnantEweProgramScreen(modifier) { page = "home" }
   "lactating_ewes" -> LactatingEweProgramScreen(modifier) { page = "home" }
   "rams" -> RamProgramScreen(modifier) { page = "home" }
-  else -> CareHomeScreenV2(modifier, { page = "smart" }, { page = "manual" }, { page = "health" }, { page = "lambs" }, { page = "dry_ewes" }, { page = "pregnant_ewes" }, { page = "lactating_ewes" }, { page = "rams" })
+  else -> CareHomeScreen(modifier, { page = "manual" }, { page = "manual" }, { page = "health" }, { page = "health" }, { page = "lambs" }, { page = "dry_ewes" }, { page = "pregnant_ewes" }, { page = "lactating_ewes" }, { page = "rams" })
  }
 }
 
@@ -125,13 +124,13 @@ private fun CareHomeScreen(modifier: Modifier, annual: () -> Unit, vaccines: () 
   Text("أقسام المركز", color = CareInk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
   Spacer(Modifier.height(8.dp))
   LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-   item { CareTile("الرزنامة السنوية للتطعيمات", "كل الاستحقاقات حسب الحيوان والفئة والتاريخ مع تذكيرات الهاتف", Icons.Outlined.EventNote, annual) }
+   item { CareTile("🧤 تسجيل التطعيم اليدوي", "تسجيل جرعات فردية أو جماعية وربطها بسجلات الحيوانات", Icons.Outlined.Vaccines, annual) }
    item { CareTile("برنامج وقاية الحملان", "الرعاية والفحوصات واللقاحات من الولادة حتى الفطام", Icons.Outlined.Vaccines, lambs) }
    item { CareTile("برنامج النعاج الجافة", "الرعاية والتحصينات من الفطام حتى الاستعداد للتلقيح", Icons.Outlined.Vaccines, dryEwes) }
    item { CareTile("برنامج النعاج الحوامل", "المراحل الخمس والسجل الوقائي وربط المواليد بالأم", Icons.Outlined.Favorite, pregnantEwes) }
    item { CareTile("برنامج النعاج المرضعة", "الرعاية بعد الولادة ومتابعة الضرع والرضاعة والفطام", Icons.Outlined.FavoriteBorder, lactatingEwes) }
    item { CareTile("برنامج الفحول", "الرعاية والتحصينات والخصوبة ومتابعة جودة النسل", Icons.Outlined.Favorite, rams) }
-   item { CareTile("جدول الرعاية والمهام", "مواعيد اليوم والقادمة والمتأخرة والمنجزة", Icons.Outlined.EventNote, tasks) }
+   item { CareTile("📋 السجل الصحي للقطيع", "عرض التطعيمات والمواعيد والسجلات الصحية", Icons.Outlined.EventNote, tasks) }
   }
   LaunchedEffect(Unit) {
    animals = loadHerd(c).filter { it.lifecycleStatus != "مؤرشف" }
