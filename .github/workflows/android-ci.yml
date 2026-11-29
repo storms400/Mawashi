@@ -79,7 +79,7 @@ jobs:
               "dz.mawashi.app.independent.v52",
               "dz.mawashi.app.independent.v53",
               "dz.mawashi.app.independent.v54",
-      "dz.mawashi.app.manual.v56",
+              "dz.mawashi.app.manual.v56",
           }
           assert target not in previously_used, "v57 package ID was already used"
           for filename in ("app/google-services.json", "app/src/standalone/google-services.json"):
