@@ -118,7 +118,7 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleManualDebug
 
-      - name: Verify final package identity and cartoon icon
+      - name: Verify manual debug package identity and official logo
         run: |
           APK="app/build/outputs/apk/manual/debug/app-manual-debug.apk"
           test -s "$APK"
@@ -129,7 +129,7 @@ jobs:
       - name: Build independently installable APK
         run: gradle --no-daemon :app:assembleIndependentStandalone
 
-      - name: Verify independent package and cartoon icon
+      - name: Verify independent package identity and official logo
         run: |
           APK="app/build/outputs/apk/independent/standalone/app-independent-standalone.apk"
           test -s "$APK"
@@ -143,7 +143,7 @@ jobs:
           APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           test -s "$APK"
           "$APKSIGNER" verify --verbose "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='dz.mawashi.app.manual.v56'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='dz.mawashi.app.independent'"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "versionCode='57' versionName='1.0.57-standalone'"
 
       - name: Upload independently installable APK
