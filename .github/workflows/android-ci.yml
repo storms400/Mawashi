@@ -60,13 +60,14 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Verify unique package identity and Firebase registration for v56
+      - name: Verify separate package identities and Firebase registrations
         run: |
           python3 - <<'PY'
           import json
           from pathlib import Path
 
-          target = "dz.mawashi.app.manual.v56"
+          manual = "dz.mawashi.app.manual.v56"
+          independent = "dz.mawashi.app.independent"
           previously_used = {
               "dz.mawashi.app",
               "dz.mawashi.app.test",
@@ -79,20 +80,24 @@ jobs:
               "dz.mawashi.app.independent.v52",
               "dz.mawashi.app.independent.v53",
               "dz.mawashi.app.independent.v54",
+              "dz.mawashi.app.independent.v57",
           }
-          assert target not in previously_used, "v56 package ID was already used"
-          for filename in ("app/google-services.json", "app/src/standalone/google-services.json"):
+          assert manual not in previously_used, "Manual test package ID was already used"
+          assert independent not in previously_used, "Independent package ID was already used"
+          assert manual != independent, "Manual and independent APKs must have different package IDs"
+
+          for filename, target in (
+              ("app/google-services.json", manual),
+              ("app/src/standalone/google-services.json", independent),
+          ):
               data = json.loads(Path(filename).read_text())
               packages = [
                   client.get("client_info", {}).get("android_client_info", {}).get("package_name")
                   for client in data.get("client", [])
               ]
-              assert packages.count(target) == 1, (
-                  f"{filename} must contain exactly one registered Firebase Android client for {target}; "
-                  f"found {packages.count(target)}"
-              )
+              assert packages.count(target) == 1, f"{filename} must register exactly one client for {target}"
               assert len(packages) == len(set(packages)), f"{filename} contains duplicate Firebase package registrations"
-          print("v56 package identity is unique and registered in both Firebase configuration files")
+          print("Manual and independent APK identities are distinct and Firebase-registered")
           PY
 
       - name: Run unit tests (retry transient dependency resolution failures)
@@ -102,50 +107,50 @@ jobs:
           for attempt in 1 2 3; do
             echo "Unit test attempt $attempt/3"
             if [ "$attempt" -eq 1 ]; then
-              gradle --no-daemon :app:testDebugUnitTest && exit 0
+              gradle --no-daemon :app:testManualDebugUnitTest && exit 0
             else
-              gradle --no-daemon --refresh-dependencies :app:testDebugUnitTest && exit 0
+              gradle --no-daemon --refresh-dependencies :app:testManualDebugUnitTest && exit 0
             fi
             if [ "$attempt" -lt 3 ]; then sleep 20; fi
           done
           exit 1
 
       - name: Build debug APK
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon :app:assembleManualDebug
 
       - name: Verify final package identity and cartoon icon
         run: |
-          APK="app/build/outputs/apk/debug/app-debug.apk"
+          APK="app/build/outputs/apk/manual/debug/app-manual-debug.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='dz.mawashi.app.manual.v56'"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "versionCode='56' versionName='1.0.56-debug'"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump resources "$APK" | grep -F "mawashi_launcher_cartoon"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump resources "$APK" | grep -F "mawashi_official_logo"
 
       - name: Build independently installable APK
-        run: gradle --no-daemon :app:assembleStandalone
+        run: gradle --no-daemon :app:assembleIndependentStandalone
 
       - name: Verify independent package and cartoon icon
         run: |
-          APK="app/build/outputs/apk/standalone/app-standalone.apk"
+          APK="app/build/outputs/apk/independent/standalone/app-independent-standalone.apk"
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='dz.mawashi.app.manual.v56'"
-          unzip -l "$APK" | grep -F "mawashi_launcher_cartoon"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='dz.mawashi.app.independent'"
+          unzip -l "$APK" | grep -F "mawashi_official_logo"
 
       - name: Verify standalone APK uses the standard debug signature
         run: |
           set -euo pipefail
-          APK="app/build/outputs/apk/standalone/app-standalone.apk"
+          APK="app/build/outputs/apk/independent/standalone/app-independent-standalone.apk"
           APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           test -s "$APK"
           "$APKSIGNER" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='dz.mawashi.app.manual.v56'"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "versionCode='56' versionName='1.0.56-test3'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "versionCode='57' versionName='1.0.57-standalone'"
 
       - name: Upload independently installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: Mawashi-Standalone-Independent-v56
-          path: app/build/outputs/apk/standalone/app-standalone.apk
+          name: Mawashi-Standalone-Independent-v57
+          path: app/build/outputs/apk/independent/standalone/app-independent-standalone.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -153,6 +158,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Mawashi-Debug-APK-v56
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/manual/debug/app-manual-debug.apk
           if-no-files-found: error
           retention-days: 14
