@@ -137,7 +137,7 @@ private fun MawashiApp() {
                     5 -> BreedingSeasonScreen(Modifier.padding(padding), onBack = { selected = 0; dashboardRefresh++ })
                     6 -> EncyclopediaScreen(Modifier.padding(padding), onBack = { selected = 0; dashboardRefresh++ })
                     7 -> VeterinaryHerdScreen(Modifier.padding(padding), onBack = { selected = 0; dashboardRefresh++ })
-                    else -> FinanceScreen(Modifier.padding(padding))
+                    else -> FinanceHubScreen(Modifier.padding(padding))
                 }
             }
         }
