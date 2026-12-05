@@ -541,7 +541,7 @@ private fun FsConsume(c: Context, herd: List<HerdAnimal>, stock: Map<FeedKind, D
             Surface(color = Color.White, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, FS_LINE)) {
                 Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("2. اختيار النعاج من القطيع", color = FS_INK, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(if (group == "النعاج الحوامل") "2. اختيار النعاج الحوامل من القطيع" else "2. اختيار الحيوانات من القطيع", color = FS_INK, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         Spacer(Modifier.weight(1f))
                         Text(selectedAnimals.size.toString() + " محددة", color = FS_GREEN, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
@@ -574,7 +574,7 @@ private fun FsConsume(c: Context, herd: List<HerdAnimal>, stock: Map<FeedKind, D
                                 }.padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("🐑", fontSize = 22.sp)
+                                Text(if (animal.kind == "كبش" || animal.productionState == "كبش") "🐏" else "🐑", fontSize = 22.sp)
                                 Spacer(Modifier.width(8.dp))
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text("رقم " + animal.tag, color = FS_INK, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -609,7 +609,7 @@ private fun FsConsume(c: Context, herd: List<HerdAnimal>, stock: Map<FeedKind, D
                     Text("يحسب النظام الاحتياج لكل حيوان له وزن مسجل، مع مراعاة حالته ومرحلة الحمل وعدد الأجنة أو الحملان.", color = FS_MUTED, fontSize = 10.sp, lineHeight = 15.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("الحيوانات المحسوبة", color = FS_MUTED, fontSize = 10.sp)
-                        Text(inputs.size.toString() + " من " + groupAnimals.size, color = FS_GREEN, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(inputs.size.toString() + " من " + selectedAnimals.size, color = FS_GREEN, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("المادة الجافة المطلوبة", color = FS_MUTED, fontSize = 10.sp)
