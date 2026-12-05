@@ -471,6 +471,14 @@ private fun FsConsume(c: Context, herd: List<HerdAnimal>, stock: Map<FeedKind, D
     val pastureKg = needs.sumOf { it.pastureDryMatterKg }
     val missingWeight = selectedAnimals.size - inputs.size
     val todayConsumptionKg = fsMoves(c).filter { it.date == LocalDate.now().toString() && it.type == "استهلاك" }.sumOf { it.quantity }
+    val plannedDailyKg = feedKinds.filter { !it.isMineral }.sumOf {
+        (amounts[it] ?: "0").replace(',', '.').toDoubleOrNull()?.takeIf { value -> value.isFinite() && value > 0.0 } ?: 0.0
+    }
+    val weeklyPlanKg = plannedDailyKg * 7.0
+    val monthlyPlanKg = plannedDailyKg * 30.0
+    val shortageKinds = feedKinds.filter { kind ->
+        !kind.isMineral && ((amounts[kind] ?: "0").replace(',', '.').toDoubleOrNull() ?: 0.0) > (stock[kind] ?: 0.0)
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 10.dp, horizontal = 1.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)) {
         item {
@@ -510,7 +518,12 @@ private fun FsConsume(c: Context, herd: List<HerdAnimal>, stock: Map<FeedKind, D
                     groups.chunked(2).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             row.forEach { pair ->
-                                FilterChip(selected = group == pair.first, onClick = { group = pair.first; expandedTag = "" },
+                                FilterChip(selected = group == pair.first, onClick = {
+                                    group = pair.first
+                                    expandedTag = ""
+                                    selectedAnimalIds = emptySet()
+                                    animalSearch = ""
+                                },
                                     label = { Text(pair.second + " " + pair.first, fontSize = 9.sp) }, modifier = Modifier.weight(1f))
                             }
                             if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -615,6 +628,16 @@ private fun FsConsume(c: Context, herd: List<HerdAnimal>, stock: Map<FeedKind, D
                     } else {
                         Text(rationResult.message, color = Color(0xFF9A6720), fontSize = 10.sp)
                     }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("اليومي" to plannedDailyKg, "الأسبوعي" to weeklyPlanKg, "الشهري" to monthlyPlanKg).forEach { (label, value) ->
+                            Surface(Modifier.weight(1f), color = Color(0xFFEFF4EC), shape = RoundedCornerShape(10.dp)) {
+                                Column(Modifier.padding(8.dp)) {
+                                    Text(label, color = FS_MUTED, fontSize = 9.sp)
+                                    Text(String.format(Locale.US, "%.2f كغ", value), color = FS_GREEN, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
                     if (missingWeight > 0) Text("تنبيه: " + missingWeight + " حيواناً لا يملك وزناً صالحاً؛ لن يدخل في الحساب حتى تسجيل وزنه.", color = Color(0xFF9A6720), fontSize = 10.sp)
                 }
             }
@@ -681,6 +704,12 @@ private fun FsConsume(c: Context, herd: List<HerdAnimal>, stock: Map<FeedKind, D
                                 singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                         }
                         if (kind != feedKinds.last()) Divider(color = FS_LINE)
+                    }
+                    if (shortageKinds.isNotEmpty()) {
+                        Text("تنبيه: الكمية اليومية تتجاوز المخزون الحالي في: " + shortageKinds.joinToString("، ") { it.label },
+                            color = Color(0xFF9A6720), fontSize = 9.sp, lineHeight = 14.sp)
+                    } else {
+                        Text("المخزون الحالي يغطي الكميات اليومية المدخلة.", color = FS_GREEN, fontSize = 9.sp)
                     }
                 }
             }
