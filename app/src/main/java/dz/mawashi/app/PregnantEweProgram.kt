@@ -199,7 +199,7 @@ internal fun PregnantEweProgramScreen(modifier: Modifier = Modifier, onBack: () 
                     onRemindersClick = { section = "reminders" }
                 )
             } else if (section == "prevention") {
-                SmartAnnualVaccinationScreen("pregnant", ewe, Modifier.weight(1f))
+                CareManualAnnualPlanScreen(Modifier.weight(1f), { section = "overview" }, "pregnant", ewe?.tag.orEmpty(), embedded = true)
             } else if (section == "reminders") {
                 CareRemindersPanel(selectedTag)
             } else if (section == "care") {
