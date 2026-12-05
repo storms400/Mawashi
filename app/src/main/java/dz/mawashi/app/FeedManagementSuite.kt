@@ -410,6 +410,8 @@ private fun FsConsume(c: Context, herd: List<HerdAnimal>, stock: Map<FeedKind, D
     var pasture by rememberSaveable { mutableStateOf("متوسط") }
     var note by rememberSaveable { mutableStateOf("") }
     var expandedTag by rememberSaveable { mutableStateOf("") }
+    var animalSearch by rememberSaveable { mutableStateOf("") }
+    var selectedAnimalIds by rememberSaveable { mutableStateOf(emptySet<String>()) }
     val amounts = remember { mutableStateMapOf<FeedKind, String>() }
     val groupAnimals = when (group) {
         "النعاج الجافة" -> herd.filter { it.productionState == "نعجة جافة" }
@@ -419,7 +421,11 @@ private fun FsConsume(c: Context, herd: List<HerdAnimal>, stock: Map<FeedKind, D
         "الحملان" -> herd.filter { it.productionState == "حمل يرضع" || it.productionState == "خروف" }
         else -> herd
     }
-    val inputs = feedInputsForAnimals(groupAnimals)
+    val visibleAnimals = groupAnimals.filter {
+        animalSearch.isBlank() || it.tag.contains(animalSearch.trim(), ignoreCase = true)
+    }
+    val selectedAnimals = groupAnimals.filter { it.id in selectedAnimalIds }
+    val inputs = feedInputsForAnimals(selectedAnimals)
     val needsByAnimal = inputs.map { input -> input to SheepNutrition.calculate(input, pasture) }
     val needs = needsByAnimal.map { it.second }
     val feedKinds = FeedKind.values().filter { it != FeedKind.MINERALS }
@@ -454,7 +460,7 @@ private fun FsConsume(c: Context, herd: List<HerdAnimal>, stock: Map<FeedKind, D
         optimizerIngredients
     )
     val suggested = rationResult.uses.associateBy { it.kind }
-    val selectedIds = groupAnimals.map { it.id }
+    val selectedIds = selectedAnimals.map { it.id }
     LaunchedEffect(group, pasture, selectedIds, needs, stock, purchasePrices) {
         amounts.clear()
         feedKinds.forEach { kind ->
@@ -463,7 +469,7 @@ private fun FsConsume(c: Context, herd: List<HerdAnimal>, stock: Map<FeedKind, D
         }
     }
     val pastureKg = needs.sumOf { it.pastureDryMatterKg }
-    val missingWeight = groupAnimals.size - inputs.size
+    val missingWeight = selectedAnimals.size - inputs.size
     val todayConsumptionKg = fsMoves(c).filter { it.date == LocalDate.now().toString() && it.type == "استهلاك" }.sumOf { it.quantity }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 10.dp, horizontal = 1.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -486,7 +492,7 @@ private fun FsConsume(c: Context, herd: List<HerdAnimal>, stock: Map<FeedKind, D
                 Surface(Modifier.weight(1f), color = Color(0xFFEFF4EC), shape = RoundedCornerShape(14.dp)) {
                     Column(Modifier.padding(11.dp)) {
                         Text("القطيع المختار", color = FS_MUTED, fontSize = 9.sp)
-                        Text(groupAnimals.size.toString() + " رأس", color = FS_GREEN, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(selectedAnimals.size.toString() + " رأس", color = FS_GREEN, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
                 Surface(Modifier.weight(1f), color = Color(0xFFEFF4EC), shape = RoundedCornerShape(14.dp)) {
@@ -520,8 +526,73 @@ private fun FsConsume(c: Context, herd: List<HerdAnimal>, stock: Map<FeedKind, D
         }
         item {
             Surface(color = Color.White, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, FS_LINE)) {
+                Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("2. اختيار النعاج من القطيع", color = FS_INK, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text(selectedAnimals.size.toString() + " محددة", color = FS_GREEN, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedTextField(
+                        value = animalSearch,
+                        onValueChange = { animalSearch = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("ابحث برقم النعجة") },
+                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) }
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("الموجود في الفئة: " + groupAnimals.size, color = FS_MUTED, fontSize = 10.sp)
+                        TextButton(onClick = {
+                            selectedAnimalIds = if (selectedAnimalIds.size == groupAnimals.size) emptySet()
+                                else groupAnimals.map { it.id }.toSet()
+                        }) {
+                            Text(if (groupAnimals.isNotEmpty() && selectedAnimalIds.size == groupAnimals.size) "إلغاء التحديد" else "تحديد الكل")
+                        }
+                    }
+                    if (visibleAnimals.isEmpty()) {
+                        Text("لا توجد نعاج مطابقة لرقم البحث.", color = FS_MUTED, fontSize = 10.sp)
+                    } else {
+                        visibleAnimals.forEach { animal ->
+                            val checked = animal.id in selectedAnimalIds
+                            Row(
+                                Modifier.fillMaxWidth().clickable {
+                                    selectedAnimalIds = if (checked) selectedAnimalIds - animal.id
+                                        else selectedAnimalIds + animal.id
+                                }.padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("🐑", fontSize = 22.sp)
+                                Spacer(Modifier.width(8.dp))
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("رقم " + animal.tag, color = FS_INK, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        (animal.weightKg?.let { String.format(Locale.US, "%.1f كغ", it) } ?: "الوزن غير مسجل") +
+                                            " • " + if (animal.fetusCount > 1) "حمل توأم" else "حمل مفرد",
+                                        color = FS_MUTED, fontSize = 9.sp
+                                    )
+                                }
+                                Checkbox(
+                                    checked = checked,
+                                    onCheckedChange = { value ->
+                                        selectedAnimalIds = if (value) selectedAnimalIds + animal.id
+                                            else selectedAnimalIds - animal.id
+                                    },
+                                    colors = CheckboxDefaults.colors(checkedColor = FS_GREEN)
+                                )
+                            }
+                            if (animal != visibleAnimals.last()) Divider(color = FS_LINE)
+                        }
+                    }
+                    if (selectedAnimals.isEmpty()) {
+                        Text("حدد نعجة واحدة على الأقل لعرض احتياجاتها واستهلاكها.", color = Color(0xFF9A6720), fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+        item {
+            Surface(color = Color.White, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, FS_LINE)) {
                 Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text("2. الخلطة الغذائية المحسوبة", color = FS_INK, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("3. الخلطة الغذائية المحسوبة", color = FS_INK, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Text("يحسب النظام الاحتياج لكل حيوان له وزن مسجل، مع مراعاة حالته ومرحلة الحمل وعدد الأجنة أو الحملان.", color = FS_MUTED, fontSize = 10.sp, lineHeight = 15.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("الحيوانات المحسوبة", color = FS_MUTED, fontSize = 10.sp)
@@ -584,7 +655,7 @@ private fun FsConsume(c: Context, herd: List<HerdAnimal>, stock: Map<FeedKind, D
         item {
             Surface(color = Color.White, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, FS_LINE)) {
                 Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text("3. أصناف العلف وكميات الاستهلاك", color = FS_INK, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("4. أصناف العلف وكميات الاستهلاك", color = FS_INK, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Text("الكميات المقترحة ناتجة عن حل أقل تكلفة، ويمكن تعديلها لتطابق ما قُدّم فعلياً قبل التسجيل.", color = FS_MUTED, fontSize = 9.sp)
                     feedKinds.forEach { kind ->
                         val icon = when (kind) {
@@ -633,7 +704,7 @@ private fun FsConsume(c: Context, herd: List<HerdAnimal>, stock: Map<FeedKind, D
         item {
             Surface(color = Color(0xFFF7F2E8), shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("4. مراجعة الاستهلاك", color = FS_INK, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("5. مراجعة الاستهلاك", color = FS_INK, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     Text("سيُخصم فقط ما أدخلته وأكدت تقديمه فعلياً. راجع الأرصدة قبل الحفظ.", color = FS_MUTED, fontSize = 9.sp)
                     Text("يستخدم المحرك البرمجة الخطية لاختيار أقل تكلفة ضمن الطاقة والبروتين والمادة الجافة والمخزون وحد النشا. قيم الأعلاف مرجعية وليست تحليلاً محلياً، ومساهمة المرعى ما زالت تقديرية؛ لذلك لا تُعد النتيجة خلطة نهائية معتمدة.",
                         color = Color(0xFF81551A), fontSize = 9.sp, lineHeight = 14.sp)
@@ -685,11 +756,11 @@ private fun FsConsume(c: Context, herd: List<HerdAnimal>, stock: Map<FeedKind, D
                     require(enteredStarch <= totalSupplement * 0.30 + 0.001) {
                         "نسبة النشا في المكمل تجاوزت الحد الاحترازي؛ خفّض الحبوب وراجع الخلطة."
                     }
-                    val result = fsConsume(c, values, note.ifBlank { "استهلاك " + groupAnimals.size + " حيواناً • " + group })
-                    fsPasture(c, pastureKg, groupAnimals.size.toString() + " حيواناً • " + group)
+                    val result = fsConsume(c, values, note.ifBlank { "استهلاك " + selectedAnimals.size + " حيواناً • " + group })
+                    fsPasture(c, pastureKg, selectedAnimals.size.toString() + " حيواناً • " + group)
                     saved(result + ". سُجلت مساهمة المرعى منفصلة دون خصم من المخزون.")
                 }.onFailure { android.widget.Toast.makeText(c, it.message ?: "تعذر التسجيل", android.widget.Toast.LENGTH_LONG).show() }
-            }, Modifier.fillMaxWidth(), enabled = groupAnimals.isNotEmpty() && inputs.isNotEmpty() && missingWeight == 0 && rationResult.feasible,
+            }, Modifier.fillMaxWidth(), enabled = selectedAnimals.isNotEmpty() && inputs.isNotEmpty() && missingWeight == 0 && rationResult.feasible,
                 colors = ButtonDefaults.buttonColors(containerColor = FS_GREEN)) {
                 Text("تأكيد الاستهلاك وحفظ العملية", fontWeight = FontWeight.Bold)
             }
