@@ -8,7 +8,6 @@ android {
     namespace = "dz.mawashi.app"
     compileSdk = 35
     defaultConfig {
-        // v56 package identity: uniquely installable alongside all prior Mawashi APKs.
         applicationId = "dz.mawashi.app.manual.v56"
         minSdk = 26
         targetSdk = 35
@@ -16,13 +15,24 @@ android {
         versionName = "1.0.56"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("manual") {
+            dimension = "distribution"
+            applicationId = "dz.mawashi.app.manual.v56"
+        }
+        create("independent") {
+            dimension = "distribution"
+            applicationId = "dz.mawashi.app.independent"
+            versionCode = 57
+            versionName = "1.0.57"
+        }
+    }
     buildTypes {
         debug { versionNameSuffix = "-debug" }
-        // Independently installable test package. Stable post-build signing is applied before delivery. Its application ID is intentionally
-        // distinct from production and all earlier test package IDs.
         create("standalone") {
             initWith(getByName("debug"))
-            versionNameSuffix = "-test3"
+            versionNameSuffix = "-standalone"
             matchingFallbacks += listOf("debug")
         }
         release {
