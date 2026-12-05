@@ -183,7 +183,7 @@ internal fun LactatingEweProgramScreen(modifier: Modifier = Modifier, onBack: ()
                         onRemindersClick = { section = "reminders" }
                     ) }
                 } else if (section == "preventive") {
-                    item { SmartAnnualVaccinationScreen("lactating", animals.firstOrNull { it.tag.equals(selectedTag, true) }) }
+                    item { CareManualAnnualPlanScreen(Modifier.fillMaxWidth().heightIn(max = 650.dp), { section = "overview" }, "lactating", animals.firstOrNull { it.tag.equals(selectedTag, true) }?.tag.orEmpty(), embedded = true) }
                 } else if (section == "reminders") {
                     item { CareRemindersPanel(selectedTag) }
                 } else if (section == "care") {

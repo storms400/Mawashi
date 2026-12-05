@@ -212,7 +212,7 @@ internal fun DryEweProgramScreen(modifier: Modifier = Modifier, onBack: (() -> U
             }
             when (page) {
                 "care" -> DryCarePage(animal, stageId, { stageId = it }, animalCare) { careDialog = it }
-                "vaccines" -> SmartAnnualVaccinationScreen("dry", animal, Modifier.weight(1f))
+                "vaccines" -> CareManualAnnualPlanScreen(Modifier.weight(1f), { page = "home" }, "dry", animal?.tag.orEmpty(), embedded = true)
                 "reminders" -> DryRemindersPage(animal, reminders)
                 else -> EweProgramOverview(
                     animalCount = animals.size,
