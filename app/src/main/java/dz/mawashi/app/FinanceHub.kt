@@ -330,7 +330,7 @@ private fun FHQuickSheet(animals: List<HerdAnimal>, onDismiss: () -> Unit, onSav
     var date by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var animalTag by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
-    val categories = if (type == "income") listOf("بيع حيوان", "حليب", "صوف", "سماد", "دعم", "أخرى")
+    val categories = if (type == "income" || type == "sale_animal") listOf("بيع حيوان", "حليب", "صوف", "سماد", "دعم", "أخرى")
         else listOf("علف", "بيطري", "عمالة", "نقل", "معدات", "كهرباء وماء", "شراء حيوان", "أخرى")
     LaunchedEffect(type) { if (category !in categories) category = categories.first() }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = FH_CREAM) {
