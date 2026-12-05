@@ -39,14 +39,13 @@ internal fun CareCenterScreen(modifier: Modifier = Modifier) {
  }
  var page by rememberSaveable { mutableStateOf("home") }
  when (page) {
-  "manual" -> CareManualAnnualPlanScreen(modifier) { page = "home" }
   "health" -> HerdHealthMonitor(modifier) { page = "home" }
   "lambs" -> LambPreventionScreen(modifier) { page = "home" }
   "dry_ewes" -> DryEweProgramScreen(modifier) { page = "home" }
   "pregnant_ewes" -> PregnantEweProgramScreen(modifier) { page = "home" }
   "lactating_ewes" -> LactatingEweProgramScreen(modifier) { page = "home" }
   "rams" -> RamProgramScreen(modifier) { page = "home" }
-  else -> CareHomeScreen(modifier, { page = "manual" }, { page = "manual" }, { page = "health" }, { page = "health" }, { page = "lambs" }, { page = "dry_ewes" }, { page = "pregnant_ewes" }, { page = "lactating_ewes" }, { page = "rams" })
+  else -> CareHomeScreen(modifier, { page = "health" }, { page = "health" }, { page = "lambs" }, { page = "dry_ewes" }, { page = "pregnant_ewes" }, { page = "lactating_ewes" }, { page = "rams" })
  }
 }
 
@@ -96,7 +95,7 @@ internal fun CareRemindersPanel(animalTag: String) {
 }
 
 @Composable
-private fun CareHomeScreen(modifier: Modifier, annual: () -> Unit, vaccines: () -> Unit, tasks: () -> Unit, health: () -> Unit, lambs: () -> Unit, dryEwes: () -> Unit, pregnantEwes: () -> Unit, lactatingEwes: () -> Unit, rams: () -> Unit) {
+private fun CareHomeScreen(modifier: Modifier, tasks: () -> Unit, health: () -> Unit, lambs: () -> Unit, dryEwes: () -> Unit, pregnantEwes: () -> Unit, lactatingEwes: () -> Unit, rams: () -> Unit) {
  val c = LocalContext.current
  var animals by remember { mutableStateOf(loadHerd(c).filter { it.lifecycleStatus != "مؤرشف" }) }
  var reminders by remember { mutableStateOf(readHerdCare(c)) }
@@ -124,7 +123,6 @@ private fun CareHomeScreen(modifier: Modifier, annual: () -> Unit, vaccines: () 
   Text("أقسام المركز", color = CareInk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
   Spacer(Modifier.height(8.dp))
   LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-   item { CareTile("🧤 تسجيل التطعيم اليدوي", "تسجيل جرعات فردية أو جماعية وربطها بسجلات الحيوانات", Icons.Outlined.Vaccines, annual) }
    item { CareTile("برنامج وقاية الحملان", "الرعاية والفحوصات واللقاحات من الولادة حتى الفطام", Icons.Outlined.Vaccines, lambs) }
    item { CareTile("برنامج النعاج الجافة", "الرعاية والتحصينات من الفطام حتى الاستعداد للتلقيح", Icons.Outlined.Vaccines, dryEwes) }
    item { CareTile("برنامج النعاج الحوامل", "المراحل الخمس والسجل الوقائي وربط المواليد بالأم", Icons.Outlined.Favorite, pregnantEwes) }
